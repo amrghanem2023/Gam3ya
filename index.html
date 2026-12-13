@@ -41,7 +41,7 @@ left=x=>x<0?T("over"):x==0?T("today"):x+" "+T("days"),
 wa=(p,m)=>"https://wa.me/"+p+"?text="+encodeURIComponent(m);
 firebase.initializeApp(FB);const auth=firebase.auth(),db=firebase.firestore();
 db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
-const er=()=>{};
+const er=e=>$("#app").insertAdjacentHTML("beforeend","<main><div class=c>⚠ "+e.code+"</div></main>");
 auth.onAuthStateChanged(u=>{u1.forEach(f=>f());u1=[];cfg=null;rd=0;slots=[];us={};me=0;
  if(u&&!u.email)return auth.signOut();
  if(!u)return render();
