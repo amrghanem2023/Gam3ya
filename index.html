@@ -27,8 +27,9 @@ dialog{width:min(92vw,420px);border:0;border-radius:16px;background:var(--c);col
 <script>
 // ===== إعدادات: الصق إعدادات مشروع Firebase ورقم المنظم (صيغة دولية بدون +) =====
 const FB={apiKey:"AIzaSyB-q_jphL61HfvG1liAV1UCEgtkk1wer3U",authDomain:"gam3ya-2026.firebaseapp.com",projectId:"gam3ya-2026",appId:"1:633733068686:web:d0e76fdb88b16233a3d6df"};
-const S={app:"جمعيتي|Savings Circle",out:"خروج|Logout",phone:"رقم الواتساب|WhatsApp number",pin:"الرمز السري|PIN",in:"دخول|Login",mem:"الأعضاء|Members",rem:"التذكيرات|Reminders",trn:"الأدوار|Turns",nm:"الاسم|Name",sv:"حفظ|Save",snd:"إرسال الرابط|Send link",lnk:"افتح الرابط الشخصي اللي وصلك على واتساب|Open the personal link sent to you on WhatsApp",imp:"استيراد من الشيت|Import from sheet",off:"أوفلاين — يتحدث تلقائياً عند الاتصال|Offline — syncs automatically when online",tn:"الدور|Turn",rc:"تستلم|You receive",days:"يوم|days",over:"متأخر|Overdue",none:"لا توجد دفعات قريبة|Nothing due soon",bonus:"حافز|Bonus",profit:"أرباح|Profit",cur:"جنيه|EGP",err:"بيانات غير صحيحة أو لا يوجد اتصال|Wrong details or no connection",noph:"بدون رقم|No number",wa:"تذكير واتساب|WhatsApp reminder",nx:"أقرب دفعة|Next payment",today:"اليوم|today"};
-let L=localStorage.l||"ar",me,org,cfg,rd=0,slots=[],tab="s",u1=[];
+const ORG="20XXXXXXXXXX";
+const S={app:"جمعيتي|Savings Circle",out:"خروج|Logout",phone:"رقم الواتساب|WhatsApp number",pin:"الرمز السري|PIN",in:"دخول|Login",mem:"الأعضاء|Members",rem:"التذكيرات|Reminders",trn:"الأدوار|Turns",nm:"الاسم|Name",sv:"حفظ|Save",snd:"دعوة واتساب|WhatsApp invite",yn:"اسمك|Your name",pw:"كلمة السر|Password",up:"حساب جديد|Sign up",chk:"اكتب الاسم والرقم وكلمة سر 6 أحرف على الأقل|Enter name, phone and a password (6+ chars)",nos:"رقمك غير مسجّل عند المنظم|Your number is not registered by the organizer",mine:"دوري|My turn",me2:"ده دوري أنا|This is my turn",mineh:"علّم دورك من تعديل العضو (ده دوري أنا)|Mark your own slot via Edit member (This is my turn)",lnk:"افتح الرابط الشخصي اللي وصلك على واتساب|Open the personal link sent to you on WhatsApp",imp:"استيراد من الشيت|Import from sheet",off:"أوفلاين — يتحدث تلقائياً عند الاتصال|Offline — syncs automatically when online",tn:"الدور|Turn",rc:"تستلم|You receive",days:"يوم|days",over:"متأخر|Overdue",none:"لا توجد دفعات قريبة|Nothing due soon",bonus:"حافز|Bonus",profit:"أرباح|Profit",cur:"جنيه|EGP",err:"بيانات غير صحيحة أو لا يوجد اتصال|Wrong details or no connection",noph:"بدون رقم|No number",wa:"تذكير واتساب|WhatsApp reminder",nx:"أقرب دفعة|Next payment",today:"اليوم|today"};
+let L=localStorage.l||"ar",me,org,cfg,rd=0,slots=[],tab="s",u1=[],us={};
 const T=k=>S[k].split("|")[L=="ar"?0:1],$=s=>document.querySelector(s),dlg=$("#dlg"),
 esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";"),
 nm=p=>{p=String(p).replace(/\D/g,"");if(p.startsWith("00"))p=p.slice(2);else if(p[0]=="0")p="20"+p.slice(1);return p},
@@ -40,50 +41,50 @@ left=x=>x<0?T("over"):x==0?T("today"):x+" "+T("days"),
 wa=(p,m)=>"https://wa.me/"+p+"?text="+encodeURIComponent(m);
 firebase.initializeApp(FB);const auth=firebase.auth(),db=firebase.firestore();
 db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
-{const h=new URLSearchParams(location.hash.slice(1));
- if(h.get("o")){localStorage.o=h.get("o");delete localStorage.m}
- if(h.get("m")){localStorage.m=h.get("m");delete localStorage.o}
- if(location.hash)history.replaceState(null,"",location.pathname+location.search)}
-const er=()=>{},rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(36).padStart(2,"0")).join("");
-auth.onAuthStateChanged(async u=>{u1.forEach(f=>f());u1=[];cfg=null;rd=0;slots=[];me=0;
- if(!u)return auth.signInAnonymously().catch(e=>{$("#app").innerHTML="<main><div class=c>"+e.code+"</div></main>"});
- org=!!localStorage.o;const tok=localStorage.m;me=org||!!tok;
- if(!me)return render();
- if(navigator.onLine)try{await Promise.race([db.doc(org?"orgs/"+u.uid:"members/"+u.uid).set(org?{k:localStorage.o}:{tok}),new Promise(r=>setTimeout(r,5000))])}
- catch(e){if(e.code=="permission-denied"){delete localStorage.o;delete localStorage.m;me=0;render();return $("#app").insertAdjacentHTML("beforeend","<main><div class=c>⚠ "+e.code+" — sec/k + Rules + Anonymous</div></main>")}}
+const er=()=>{};
+auth.onAuthStateChanged(u=>{u1.forEach(f=>f());u1=[];cfg=null;rd=0;slots=[];us={};me=0;
+ if(u&&!u.email)return auth.signOut();
+ if(!u)return render();
+ me=u.email.split("@")[0];org=me==ORG;
  u1.push(db.doc("cfg/main").onSnapshot(s=>{cfg=s.data()||null;rd=1;render()},er));
- u1.push((org?db.collection("slots"):db.collection("slots").where("tok","==",tok)).onSnapshot(s=>{slots=s.docs.map(d=>d.data()).sort((a,b)=>a.n-b.n);render()},er))});
+ u1.push((org?db.collection("slots"):db.collection("slots").where("phone","==",me)).onSnapshot(s=>{slots=s.docs.map(d=>d.data()).sort((a,b)=>a.n-b.n);render()},er));
+ if(org)u1.push(db.collection("users").onSnapshot(s=>{us={};s.forEach(d=>us[d.id]=d.data());render()},er))});
 function render(){document.documentElement.lang=L;document.documentElement.dir=L=="ar"?"rtl":"ltr";
- let h=`<header><b>${T("app")}</b><span>${me&&!org?'<button class=g onclick="bell()">🔔</button>':""}<button class=g onclick="lang()">${L=="ar"?"EN":"ع"}</button></span></header>${navigator.onLine?"":`<div class=off>${T("off")}</div>`}<main>`;
- h+=!me?`<div class=c>${T("lnk")}</div>`:!rd?"":!cfg?(org?`<button onclick="seed()">${T("imp")}</button>`:""):org?orgV():memV();
+ let h=`<header><b>${T("app")}</b><span>${me&&!org?'<button class=g onclick="bell()">🔔</button>':""}<button class=g onclick="lang()">${L=="ar"?"EN":"ع"}</button>${me?`<button class=g onclick="auth.signOut()">${T("out")}</button>`:""}</span></header>${navigator.onLine?"":`<div class=off>${T("off")}</div>`}<main>`;
+ h+=!me?loginV():!rd?"":!cfg?(org?`<button onclick="seed()">${T("imp")}</button>`:""):org?orgV():memV();
  $("#app").innerHTML=h+"</main>"}
+const loginV=()=>`<div class=c><label>${T("yn")}<input id=nm2 autocomplete=name></label><label>${T("phone")}<input id=ph inputmode=tel autocomplete=username></label><label>${T("pw")}<input id=pw type=password autocomplete=current-password></label><div class=row><button onclick="login()">${T("in")}</button><button type=button style="background:var(--l);color:var(--t)" onclick="signup()">${T("up")}</button></div><p id=er class=bad></p></div>`;
+const bad=e=>$("#er").textContent=T("err")+" ["+e.code+"]";
+function login(){auth.signInWithEmailAndPassword(nm($("#ph").value)+"@gam3ya.app",$("#pw").value).catch(bad)}
+function signup(){const n=$("#nm2").value.trim(),p=nm($("#ph").value),w=$("#pw").value;if(!n||!p||w.length<6)return $("#er").textContent=T("chk");
+ auth.createUserWithEmailAndPassword(p+"@gam3ya.app",w).then(()=>db.doc("users/"+p).set({name:n,phone:p,t:Date.now()})).catch(bad)}
 function lang(){L=L=="ar"?"en":"ar";localStorage.l=L;render()}
-function orgV(){let h=`<nav>${[["s","mem"],["r","rem"],["t","trn"]].map(([k,n])=>`<button class="${tab==k?"on":""}" onclick="tab='${k}';render()">${T(n)}</button>`).join("")}</nav>`;
- if(tab=="s")h+=slots.map(s=>`<div class=c onclick="edit(${s.n})"><b>${s.n}. ${esc(s.label)}</b><small>${s.phone||T("noph")} · ${T("tn")} ${fd(cfg.turns[s.n-1].d)} ${tl(s.n-1)} · ${Object.keys(s.paid||{}).length}/${cfg.turns.length} ✓</small></div>`).join("");
+function orgV(){let h=`<nav>${[["s","mem"],["r","rem"],["t","trn"],["m","mine"]].map(([k,n])=>`<button class="${tab==k?"on":""}" onclick="tab='${k}';render()">${T(n)}</button>`).join("")}</nav>`;
+ if(tab=="s")h+=slots.map(s=>`<div class=c onclick="edit(${s.n})"><b>${s.n}. ${esc(s.label)}</b><small>${s.phone||T("noph")} · ${T("tn")} ${fd(cfg.turns[s.n-1].d)} ${tl(s.n-1)} · ${Object.keys(s.paid||{}).length}/${cfg.turns.length} ✓${us[s.phone]?" · 👤 "+esc(us[s.phone].name):""}</small></div>`).join("");
  if(tab=="r"){const r=[];cfg.turns.forEach((u,i)=>{const x=dl(u.d);if(x<=cfg.days)slots.forEach(s=>{if(s.phone&&!(s.paid||{})[i+1])r.push([s,i,x])})});
   h+=r.length?r.map(([s,i,x])=>`<div class=c><b>${esc(s.label)}</b><small>${i+1} · ${fd(cfg.turns[i].d)} · <span class="${x<0?"bad":"w"}">${left(x)}</span></small><button onclick="rm(${s.n},${i})">${T("wa")}</button></div>`).join(""):`<div class=c>${T("none")}</div>`}
  if(tab=="t")h+=cfg.turns.map((u,i)=>`<div class=c><b>${i+1}. ${esc(slots[i]?slots[i].label:"")} ${tl(i)}</b><input type=date value="${u.d}" onchange="setD(${i},this.value)"></div>`).join("");
+ if(tab=="m"){const m=slots.filter(s=>(localStorage.mine||"").split(",").includes(String(s.n)));h+=m.length?memV(m):`<div class=c>${T("mineh")}</div>`}
  return h}
-function memV(){let nx=null;slots.forEach(s=>cfg.turns.forEach((u,i)=>{if(!(s.paid||{})[i+1]){const x=dl(u.d);if(!nx||x<nx.x)nx={x,i}}}));
+function memV(sl=slots){if(!sl.length)return`<div class=c>${T("nos")}</div>`;let nx=null;sl.forEach(s=>cfg.turns.forEach((u,i)=>{if(!(s.paid||{})[i+1]){const x=dl(u.d);if(!nx||x<nx.x)nx={x,i}}}));
  if(nx&&nx.x<=cfg.days)ping(`${T("nx")}: ${fd(cfg.turns[nx.i].d)} — ${nf(cfg.amt)} ${T("cur")}`);
  return(nx?`<div class=c><small>${T("nx")}</small><div class=big>${nf(cfg.amt)} ${T("cur")}</div><span class="${nx.x<0?"bad":"w"}">${fd(cfg.turns[nx.i].d)} · ${left(nx.x)}</span></div>`:"")+
- slots.map(s=>`<div class=c><b>${s.n}. ${esc(s.label)}</b><small>${T("tn")} ${s.n} · ${fd(cfg.turns[s.n-1].d)} ${tl(s.n-1)}</small><div>${T("rc")}: <b>${nf(cfg.amt*cfg.turns.length)} ${T("cur")}</b></div><div class=pc>${cfg.turns.map((u,i)=>{const p=(s.paid||{})[i+1],x=dl(u.d);return`<div class="${p?"ok":x<0?"bad":x<=cfg.days?"w":""}">${i+1}<br>${u.d.slice(5)}<br>${p?"✓":"&nbsp;"}</div>`}).join("")}</div></div>`).join("")}
+ sl.map(s=>`<div class=c><b>${s.n}. ${esc(s.label)}</b><small>${T("tn")} ${s.n} · ${fd(cfg.turns[s.n-1].d)} ${tl(s.n-1)}</small><div>${T("rc")}: <b>${nf(cfg.amt*cfg.turns.length)} ${T("cur")}</b></div><div class=pc>${cfg.turns.map((u,i)=>{const p=(s.paid||{})[i+1],x=dl(u.d);return`<div class="${p?"ok":x<0?"bad":x<=cfg.days?"w":""}">${i+1}<br>${u.d.slice(5)}<br>${p?"✓":"&nbsp;"}</div>`}).join("")}</div></div>`).join("")}
 function ping(m){if("Notification"in window&&Notification.permission=="granted"&&localStorage.n!=new Date().toDateString()){localStorage.n=new Date().toDateString();navigator.serviceWorker.ready.then(r=>r.showNotification(T("app"),{body:m,icon:"icon.svg"}))}}
 function bell(){Notification.requestPermission().then(()=>render())}
 function rm(n,i){const s=slots.find(x=>x.n==n),d=fd(cfg.turns[i].d);open(wa(s.phone,L=="ar"?`تذكير بموعد دفع الجمعية: ${nf(cfg.amt)} جنيه — الدفعة ${i+1} بتاريخ ${d} (${s.label})`:`Reminder: savings circle payment ${cfg.amt} EGP — #${i+1} due ${d} (${s.label})`))}
 function setD(i,v){const t=cfg.turns.map(x=>({...x}));t[i].d=v;db.doc("cfg/main").update({turns:t})}
 function edit(n){const s=slots.find(x=>x.n==n),p=s.paid||{};
- dlg.innerHTML=`<form name=f method=dialog><h3>#${n}</h3><label>${T("nm")}<input name=label value="${esc(s.label)}"></label><label>${T("phone")}<input name=phone inputmode=tel value="${s.phone||""}"></label><div class=ch>${cfg.turns.map((u,i)=>`<label class=k><input type=checkbox name=p${i+1} ${p[i+1]?"checked":""}>${i+1}<small>${u.d.slice(5)}</small></label>`).join("")}</div><div class=row><button type=button onclick="save(${n})">${T("sv")}</button><button type=button class=g style="color:var(--t);background:var(--l)" onclick="send(${n})">${T("snd")}</button><button type=button class=g style="color:var(--t);background:var(--l)" onclick="dlg.close()">✕</button></div></form>`;dlg.showModal()}
-function save(n){const f=document.forms.f,phone=f.phone.value?nm(f.phone.value):"",paid={},old=slots.find(x=>x.n==n)||{};
+ dlg.innerHTML=`<form name=f method=dialog><h3>#${n}</h3><label>${T("nm")}<input name=label value="${esc(s.label)}"></label><label>${T("phone")}<input name=phone inputmode=tel value="${s.phone||""}"></label><label><input type=checkbox name=mine ${(localStorage.mine||"").split(",").includes(String(n))?"checked":""}> ${T("me2")}</label><div class=ch>${cfg.turns.map((u,i)=>`<label class=k><input type=checkbox name=p${i+1} ${p[i+1]?"checked":""}>${i+1}<small>${u.d.slice(5)}</small></label>`).join("")}</div><div class=row><button type=button onclick="save(${n})">${T("sv")}</button><button type=button class=g style="color:var(--t);background:var(--l)" onclick="send(${n})">${T("snd")}</button><button type=button class=g style="color:var(--t);background:var(--l)" onclick="dlg.close()">✕</button></div></form>`;dlg.showModal()}
+function save(n){const f=document.forms.f,phone=f.phone.value?nm(f.phone.value):"",paid={};
  cfg.turns.forEach((_,i)=>{if(f["p"+(i+1)].checked)paid[i+1]=true});
- const tok=(phone&&(slots.find(x=>x.n!=n&&x.phone==phone&&x.tok)||{}).tok)||(phone==(old.phone||"")&&old.tok)||rnd();
- db.doc("toks/"+tok).set({});db.doc("slots/s"+n).set({n,label:f.label.value.trim(),phone,paid,tok});dlg.close();return{phone,tok}}
-function send(n){const{phone,tok}=save(n);if(!phone)return;
- open(wa(phone,(L=="ar"?"رابط تطبيق الجمعية الخاص بك (لا تشاركه مع أحد):\n":"Your personal savings-circle link (don't share it):\n")+location.href.split("#")[0]+"#m="+tok))}
+ {const mn=(localStorage.mine||"").split(",").filter(x=>x&&x!=n);if(f.mine.checked)mn.push(n);localStorage.mine=mn.join(",")}
+ db.doc("slots/s"+n).set({n,label:f.label.value.trim(),phone,paid});dlg.close();return phone}
+function send(n){const p=save(n);if(p)open(wa(p,(L=="ar"?"افتح تطبيق الجمعية وسجّل باسمك ورقم موبايلك وكلمة سر من عندك:\n":"Open the savings-circle app and sign up with your name, this phone number and a password:\n")+location.href.split("#")[0]))}
 function seed(){const N="دعاء1,احمد حربي,حسناء1,دعاء2,دعاء حسين,اسماء/الاء/دعاء حسين,حسناء2,مني عيد /هبه,ريهام/حسناء,حسناء3,عمرو غانم,احمد حربي,ريهام/شيماء,ريهام/حسناء,مني عيد,حسناء4,اسماء/الاء/دعاء حسين,دعاء حسين,حسناء5,احمد حربي".split(",");
  let k=0,last;const turns=[..."ddhdddhdddhdddphdddh"].map(t=>{if(t=="d")last=new Date(Date.UTC(2026,10+k++,25)).toISOString().slice(0,10);return{t,d:last}});
  const b=db.batch();b.set(db.doc("cfg/main"),{amt:5000,days:3,turns});
- N.forEach((label,i)=>{const tok=rnd();b.set(db.doc("toks/"+tok),{});b.set(db.doc("slots/s"+(i+1)),{n:i+1,label,phone:"",paid:{},tok})});b.commit()}
+ N.forEach((label,i)=>b.set(db.doc("slots/s"+(i+1)),{n:i+1,label,phone:"",paid:{}}));b.commit()}
 if(navigator.serviceWorker)navigator.serviceWorker.register("sw.js");
 addEventListener("online",render);addEventListener("offline",render);
 </script></body></html>
