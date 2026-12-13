@@ -50,7 +50,7 @@ auth.onAuthStateChanged(async u=>{u1.forEach(f=>f());u1=[];cfg=null;rd=0;slots=[
  org=!!localStorage.o;const tok=localStorage.m;me=org||!!tok;
  if(!me)return render();
  if(navigator.onLine)try{await Promise.race([db.doc(org?"orgs/"+u.uid:"members/"+u.uid).set(org?{k:localStorage.o}:{tok}),new Promise(r=>setTimeout(r,5000))])}
- catch(e){if(e.code=="permission-denied"){delete localStorage.o;delete localStorage.m;me=0;return render()}}
+ catch(e){if(e.code=="permission-denied"){delete localStorage.o;delete localStorage.m;me=0;render();return $("#app").insertAdjacentHTML("beforeend","<main><div class=c>⚠ "+e.code+" — sec/k + Rules + Anonymous</div></main>")}}
  u1.push(db.doc("cfg/main").onSnapshot(s=>{cfg=s.data()||null;rd=1;render()},er));
  u1.push((org?db.collection("slots"):db.collection("slots").where("tok","==",tok)).onSnapshot(s=>{slots=s.docs.map(d=>d.data()).sort((a,b)=>a.n-b.n);render()},er))});
 function render(){document.documentElement.lang=L;document.documentElement.dir=L=="ar"?"rtl":"ltr";
